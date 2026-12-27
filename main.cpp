@@ -7,6 +7,7 @@
 #include <string>
 #include <stdint.h>
 #include <algorithm>
+#include <tuple>
 #include <vector>
 #include <limits>
 #include <map>
@@ -40,8 +41,8 @@ struct Matirail{
   int32_t dim=0;
 };
 struct Smilted_Matir{
-  int32_t sml_iron = 0;
-  int32_t sml_dim = 0;
+  int32_t iron = 0;
+  int32_t dim = 0;
   // its ganna be more ores
 };
 
@@ -84,7 +85,7 @@ struct Enemy{
 
 void calc(std::vector<Tools>& inv_tools,int& num);
 void upgradsys(Upgrade& upgrade,int16_t& pointes,Player& player,UpgradeCost& upgrade_cost);
-void craftsys(Matirail& matir,std::vector<Tools>& inv_tools,std::vector<Sowrds>& inv_swords,int32_t& sum);
+void craftsys(Smilted_Matir& sml_matir,Matirail& matir,std::vector<Tools>& inv_tools,std::vector<Sowrds>& inv_swords,int32_t& sum);
 void fightsys(Player& player,Enemy& enemy,std::map<string,Sowrddata>& sowrd_character,std::vector<Sowrds>& inv_sowrds);
 void diffuclty(Enemy& enemy);
 void waepon(std::vector<Sowrds>& inv_sowrds,Player& player,std::map<string,Sowrddata>& sowrd_character);
@@ -93,7 +94,10 @@ void show_sowred(std::vector<Sowrds>& inv_sowrds);
 void max_farm(int32_t& current_matir,const Upgrade upgrade);
 void fernc(Matirail& matir, Smilted_Matir& sml_matir);
 void show_smlt_ore(Smilted_Matir sml_matir);
+void smlt_this(Matirail& matir,int32_t& sml_matir,std::chrono::duration<float>& time,const std::chrono::duration<float> ore_per_sec);
 void tutorial();
+
+
 
 int main(){
   // Sowrds sowrds;
@@ -166,7 +170,7 @@ int main(){
       else{REDMSG(toolsmsg);}
 
     }else if (mod == "craft"){
-      craftsys(matir,inv_tools,inv_sowrds,sum);
+      craftsys(sml_matir,matir,inv_tools,inv_sowrds,sum);
     }else if (mod == "up"){
       upgradsys(upgrade,player.points,player,upgrade_cost);
     }else if (mod == "fight"){
@@ -184,6 +188,7 @@ int main(){
     }else if (mod == "hack"){
       upgrade.pix_capacity = 3;
       matir.dim = 40;
+      matir.iron = 40;
       inv_sowrds.push_back(iron_s);
     }else{std::cout << "Invailed Input!! Type 'help'\n";}
   }
@@ -201,7 +206,6 @@ void fightsys(Player& player,Enemy& enemy,std::map<string,Sowrddata>& sowrd_char
   restor_values(player,enemy);
   waepon(inv_sowrds,player,sowrd_character);
   diffuclty(enemy);
-
   double en_dmg_at_deffince = enemy.dmg;
   double pl_dmg_at_deffince = player.dmg;
   char choise;
@@ -277,7 +281,7 @@ void fightsys(Player& player,Enemy& enemy,std::map<string,Sowrddata>& sowrd_char
   }else{
     std::cout << "\n\n\033[38;2;255;0;0mYou Lose!!\033[0m\n\n\n";
   }
-
+  std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');
 }
 
 void diffuclty(Enemy& enemy){
@@ -332,11 +336,11 @@ void diffuclty(Enemy& enemy){
 
 void waepon(std::vector<Sowrds>& inv_sowrds,Player& player,std::map<string,Sowrddata>& sowrd_character){
   string wepon;
-  auto it = sowrd_character.find(wepon);
   while (player.dmg == 0){
     std::cout << "= 1:hand/2:wood sowrd/3:stone sowrd/4:iron sowrd/5:dimend sowrd\n";
     std::cout << "==What Waepon You Ganna Use??: ";
     getline(std::cin,wepon);
+    auto it = sowrd_character.find(wepon);
     if (it != sowrd_character.end()){
       if (std::find(inv_sowrds.begin(),inv_sowrds.end(),it->second.value) != inv_sowrds.end()){
         player.dmg = it->second.dmg;
@@ -346,7 +350,6 @@ void waepon(std::vector<Sowrds>& inv_sowrds,Player& player,std::map<string,Sowrd
       }else {std::cout << "You Do Not Have This Sowrd!!\n";}
     }else{INVALIDINPUT("Choise A Number In Sowrds List Pls");}
   }
-  std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');
 }
 
 void upgradsys(Upgrade& upgrade,int16_t& pointes,Player& player,UpgradeCost& upgrade_cost){
@@ -402,7 +405,7 @@ void upgradsys(Upgrade& upgrade,int16_t& pointes,Player& player,UpgradeCost& upg
 
 }
 
-void craftsys(Matirail& matir,std::vector<Tools>& inv_tools,std::vector<Sowrds>& inv_sowrds,int32_t& sum){
+void craftsys(Smilted_Matir& sml_matir,Matirail& matir,std::vector<Tools>& inv_tools,std::vector<Sowrds>& inv_sowrds,int32_t& sum){
   string rc_message = "you dont have recources!!\n";
   char craft;
   bool out = false;
@@ -445,8 +448,8 @@ void craftsys(Matirail& matir,std::vector<Tools>& inv_tools,std::vector<Sowrds>&
           }else{std::cout << so::capit("you already have wood pix\n");break;}
 
         }else{std::cout << so::capit(rc_message);break;}
-      case '3'://Iron Pix
-        if (matir.stick >= 2 && matir.iron >= 3){
+      case '3'://Iron dim
+        if (matir.stick >= 2 && sml_matir.iron >= 3){
           if (std::find(inv_tools.begin(),inv_tools.end(),iron_pix) == inv_tools.end()){
             matir.stick -= 2;
             matir.iron -= 3;
@@ -458,7 +461,7 @@ void craftsys(Matirail& matir,std::vector<Tools>& inv_tools,std::vector<Sowrds>&
 
         }else{std::cout << so::capit(rc_message);break;}
       case '4':// Dim Pix
-        if (matir.stick >= 2 && matir.dim >= 3){
+        if (matir.stick >= 2 && sml_matir.dim >= 3){
           if (std::find(inv_tools.begin(),inv_tools.end(),dimends_pix) == inv_tools.end()){
             matir.stick -= 2;
             matir.dim -= 3;
@@ -520,7 +523,6 @@ void restor_values(Player& player,Enemy& enemy){
   enemy.dmg = 0;
   enemy.health = 0;
   enemy.diffence = 0;
-
 }
 
 void show_sowred(std::vector<Sowrds>& inv_sowrds){
@@ -550,9 +552,8 @@ void fernc(Matirail& matir,Smilted_Matir& sml_matir){
   using namespace std::literals::chrono_literals;
 
   string choise;
-  auto time = 0s;
-  int ore = 0;
-  char ready;
+  std::chrono::duration<float> time = 0s;
+  std::chrono::duration<float> ore_per_sec;
   while (true){
     if (matir.coal <= 0 && matir.wood <= 0){
       YELLOWMSG("\n\nYou Do Not Have Any Coal Or Wood");
@@ -560,24 +561,13 @@ void fernc(Matirail& matir,Smilted_Matir& sml_matir){
     }
     std::cout << "\nWhat Ore You Want To Smilt [dim][iron][q:exit]: ";
     std::cin >> choise;
-    if (choise == "dim"){
-      if (matir.dim > 0){
-        std::cout << "\n\nHow Many Dimends You Want To Smilt [You Have: " << matir.dim << " dim]: \n\n";
-        std::cin >> ore;
-        if (ore <= matir.dim){
-          time = 3s * ore;
-          std::cout << "This Is Ganna Take %ds Do You Want To Start[y:n]: " << time.count() << std::endl;
-          std::cin >> ready;
-          if (ready == 'y'){
-            std::cout << "\nWorking...\n";
-            std::this_thread::sleep_for(time);
-            sml_matir.sml_dim += ore;
-            matir.dim -= ore;
-            std::cout << "\nDone!!\n";
-          }
-        }
 
-      }else {YELLOWMSG("\n\nYou Do Not Have Any Dimends Poor hhhh!!\n");}
+    if (choise == "dim"){
+      ore_per_sec = 3s;
+      smlt_this(matir,sml_matir.dim,time,ore_per_sec);
+    }else if (choise == "iron"){
+      ore_per_sec = 1s;
+      smlt_this(matir,sml_matir.dim,time,ore_per_sec);
     }else if (choise == "q"){
       std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');
       break;
@@ -586,17 +576,73 @@ void fernc(Matirail& matir,Smilted_Matir& sml_matir){
   }
 
 }
-void show_smlt_ore(const Smilted_Matir sml_matir){
-  std::cout << sml_matir.sml_dim << std::endl;
-  std::cout << sml_matir.sml_iron << std::endl;
+
+void smlt_this(Matirail& matir,int32_t& sml_matir,std::chrono::duration<float>& time,const std::chrono::duration<float> ore_per_sec){
+  int ore = 0;
+  string fuil_type;
+  int fuil = 0;
+  using namespace std::literals::chrono_literals;
+  char ready;
+  int32_t* current_ore = (ore_per_sec == 3s ? &matir.dim:&matir.iron);
+  int32_t* current_fuil;
+
+
+  while (true){
+    if (*current_ore > 0){
+      std::cout << "\n\nHow Many Ores You Want To Smilt [You Have: " << *current_ore << "]:";
+      std::cin >> ore;
+
+      std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');
+      std::cout << so::capit("what do you want to use 'wood=> 1ore/1wood'|'coal => 4ores/1coal': ");
+      getline(std::cin, fuil_type);
+      so::string_lower(fuil_type);
+
+      if (fuil_type == "wood"){
+        fuil = ore;
+        current_fuil = &matir.wood;
+      }else if (fuil_type == "coal"){
+        fuil = std::ceil(ore / 4);
+        current_fuil = &matir.coal;
+      }else{INVALIDINPUT(InvalidInMsg);break;}
+      std::cout << fuil << std::endl;
+      std::cout << *current_fuil << std::endl;
+
+      if (*current_fuil >= fuil){
+        if (ore <= *current_ore && ore > 0){
+          time = ore_per_sec * ore;
+
+          std::cout << "This Is Ganna Take "<< time.count() <<"s and "<< fuil << " fuil " <<"Do You Want To Start[y:n]: ";
+          std::cin >> ready;
+
+          if (ready == 'y'){
+            std::cout << "\nWorking...\n";
+            std::this_thread::sleep_for(time);
+            sml_matir += ore;
+            *current_ore -= ore;
+            std::cout << "\nDone!!\n";
+            break;
+          }
+        }else{INVALIDINPUT("Bro Do Not Miss Around\n");break;}
+      }else{YELLOWMSG("\nYou Do Not Have Inogh Fuil\n");break;}
+
+    }else {YELLOWMSG("\nYou Do Not Have That Ore Poor hhhh!!\n\n");break;}
+  }
+  std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');
 }
+
+void show_smlt_ore(const Smilted_Matir sml_matir){
+  std::cout << sml_matir.dim << std::endl;
+  std::cout << sml_matir.iron << std::endl;
+}
+
 void tutorial(){
   BLUEMSG(so::capit("\n\n== Tutorial:\n"
   "==== 'wood/coal/stone/iron/dimends'==> to get the matirial.\n"
   "==== 'wp'    ==> Show Your weapons.\n"
   "==== 'tools' ==> Show Your Tools.\n"
   "==== 'rc'    ==> Show Your recources.\n"
-  "==== 'points'==> Show Your Points"
+  "==== 'points'==> Show Your Points\n"
+  "==== 'smlt'  ==> Smilt The Ores\n"
   "==== 'craft' ==> craft some stuff.\n"
   "==== 'up'    ==> upgrade using points.\n"
   "==== 'fight' ==> fight and get points.\n"
