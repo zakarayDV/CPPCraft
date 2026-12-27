@@ -1,5 +1,3 @@
-#include <cstdio>
-#include <ios>
 #include <thread>
 #include <chrono>
 #include <cmath>
@@ -7,7 +5,6 @@
 #include <string>
 #include <stdint.h>
 #include <algorithm>
-#include <tuple>
 #include <vector>
 #include <limits>
 #include <map>
@@ -27,9 +24,6 @@ enum Sowrds{
   hand_s,wood_s,stone_s,iron_s,dim_s
 };
 
-struct goods{
-  float y,x;
-};
 
 struct Matirail{
   int32_t stick=0;
