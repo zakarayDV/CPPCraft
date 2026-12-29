@@ -16,6 +16,7 @@
 using std::string;
 using so = StringOperation;
 
+
 enum Tools{
   hand,wood_pix,stone_pix,iron_pix,dimends_pix// 0 1 2 3 4
 // 0     1        2         3       4
@@ -28,7 +29,6 @@ enum Sowrds{
 struct Matirail{
   int32_t stick=0;
   int32_t wood=0;
-  int32_t dirt=0;
   int32_t stone=0;
   int32_t coal=0;
   int32_t iron=0;
@@ -47,8 +47,8 @@ struct Upgrade{
 struct UpgradeCost{
   int16_t pix_capacity = 6;
   int16_t inv_size = 35;
-  int16_t hand_dmg = 10;
   int16_t wood_s = 15;
+  int16_t hand_dmg = 10;
   int16_t stone_s = 25;
   int16_t iron_s = 35;
   int16_t dim_s = 60;
@@ -62,8 +62,9 @@ struct Sowrddata{
 };
 
 struct Player{
+  string current_wp;
   double dmg = 1;
-  float dripability = 0;
+  float dru = 0;
   double health = 200;
   int16_t points = 0;
   double diffence = 0.8;
@@ -77,18 +78,17 @@ struct Enemy{
 };
 
 
-void calc(std::vector<Tools>& inv_tools,int& num);
+void calc(const std::vector<Tools>& inv_tools,int& num);
 void upgradsys(Upgrade& upgrade,int16_t& pointes,Player& player,UpgradeCost& upgrade_cost);
-void craftsys(Smilted_Matir& sml_matir,Matirail& matir,std::vector<Tools>& inv_tools,std::vector<Sowrds>& inv_swords,int32_t& sum);
+void craftsys(Smilted_Matir& smlt_matir,Matirail& matir,std::vector<Tools>& inv_tools,std::vector<Sowrds>& inv_swords,int32_t& sum);
 void fightsys(Player& player,Enemy& enemy,std::map<string,Sowrddata>& sowrd_character,std::vector<Sowrds>& inv_sowrds);
 void diffuclty(Enemy& enemy);
-void waepon(std::vector<Sowrds>& inv_sowrds,Player& player,std::map<string,Sowrddata>& sowrd_character);
+void waepon(const std::vector<Sowrds>& inv_sowrds,Player& player,const std::map<string,Sowrddata>& sowrd_character);
 void restor_values(Player& player,Enemy& enemy);
 void show_sowred(std::vector<Sowrds>& inv_sowrds);
 void max_farm(int32_t& current_matir,const Upgrade upgrade);
-void fernc(Matirail& matir, Smilted_Matir& sml_matir);
-void show_smlt_ore(Smilted_Matir sml_matir);
-void smlt_this(Matirail& matir,int32_t& sml_matir,std::chrono::duration<float>& time,const std::chrono::duration<float> ore_per_sec);
+void fernc(Matirail& matir, Smilted_Matir& smlt_matir);
+void smlt_this(Matirail& matir,int32_t& smlt_matir,std::chrono::duration<float>& time,const std::chrono::duration<float> ore_per_sec);
 void tutorial();
 
 
@@ -102,7 +102,7 @@ int main(){
   UpgradeCost upgrade_cost;
   string mode;
   string toolsmsg = "\nYou Do Not Have The Right Tool!!\n";
-  Smilted_Matir sml_matir;
+  Smilted_Matir smlt_matir;
   int32_t sum = 0;
   int over_size = 0;
 
@@ -110,10 +110,10 @@ int main(){
     {"2",{.name = "wood sowrd", .dmg = 8, .drubbility = 1, .value = 1}},
     {"3",{.name = "stone sowrd", .dmg = 15, .drubbility = 2, .value = 2}},
     {"4",{.name = "iron sowrd", .dmg = 25, .drubbility = 5, .value = 3}},
-    {"5",{.name = "dimend sowrd", .dmg = 40, .drubbility = 6, .value = 4}}};
+    {"5",{.name = "dimend sowrd", .dmg = 40, .drubbility = 9, .value = 4}}};
 
-  std::vector<int32_t*> inv_matir{&matir.stick,&matir.wood,&matir.dirt,&matir.coal,&matir.stone,&matir.iron,&matir.dim};
-  std::vector<string> matir_names{"== Stick","== Wood","== Dirt","== Coal","== Stone","== Iron","== Dimends"};
+  std::vector<int32_t*> inv_matir{&matir.stick,&matir.wood,&matir.coal,&matir.stone,&matir.iron,&matir.dim,&smlt_matir.iron,&smlt_matir.dim};
+  std::vector<string> matir_names{"== Stick","== Wood","== Coal","== Stone","== Raw Iron","== Raw Dimends","== Iron","== Dimends"};
   std::vector<Tools> inv_tools{hand};
   std::vector<string> tools_name{"Hand","Wood Pickaxe","Stone Pickaxe","Iron Pickaxe","Dimends Pickaxe"};
   std::vector<Sowrds> inv_sowrds{hand_s};
@@ -164,7 +164,7 @@ int main(){
       else{REDMSG(toolsmsg);}
 
     }else if (mod == "craft"){
-      craftsys(sml_matir,matir,inv_tools,inv_sowrds,sum);
+      craftsys(smlt_matir,matir,inv_tools,inv_sowrds,sum);
     }else if (mod == "up"){
       upgradsys(upgrade,player.points,player,upgrade_cost);
     }else if (mod == "fight"){
@@ -173,12 +173,10 @@ int main(){
       show_sowred(inv_sowrds);
     }else if (mod == "points"){
       std::cout << "\nPoints: " << player.points << "\n\n";
-    }else if (mod == "sml_matir"){
-      show_smlt_ore(sml_matir);
     }else if (mod == "help"){
       tutorial();
     }else if (mod == "smlt"){
-      fernc(matir,sml_matir);
+      fernc(matir,smlt_matir);
     }else if (mod == "hack"){
       upgrade.pix_capacity = 3;
       matir.dim = 40;
@@ -189,7 +187,7 @@ int main(){
   return 0;
 }
 
-void calc(std::vector<Tools>& inv_tools,int& sum){
+void calc(const std::vector<Tools>& inv_tools,int& sum){
   for (size_t i=0;i<inv_tools.size();i++){
     sum += inv_tools[i];
   }
@@ -200,6 +198,9 @@ void fightsys(Player& player,Enemy& enemy,std::map<string,Sowrddata>& sowrd_char
   restor_values(player,enemy);
   waepon(inv_sowrds,player,sowrd_character);
   diffuclty(enemy);
+
+  int* dru = &sowrd_character[player.current_wp].drubbility;
+  std::cout << *dru << std::endl;
   double en_dmg_at_deffince = enemy.dmg;
   double pl_dmg_at_deffince = player.dmg;
   char choise;
@@ -213,12 +214,15 @@ void fightsys(Player& player,Enemy& enemy,std::map<string,Sowrddata>& sowrd_char
   std::cin >> choise;
 
   switch (choise){
-    case '1':std::cout << so::capit("====== you not ganna lose or win nothing!!\n");
+    case '1':YELLOWMSG(so::capit("====== you not ganna lose or win nothing!!\n"));
       break;
     case '2':
+      if (*dru > 0){
+        *dru -= 1;
+      }
       std::cout << "FIGHT!!!\n";
       while (player.health > 0 && enemy.health > 0){
-        player.dripability -= 1;
+        player.dru -= 1;
         std::cout << "== 'hit' Or 'deffince' ==>Reduce Enemy Dmg By "<<  enemy_reduce_mount << "% And Yours By " << player_reduce_mount << "%: ";
         std::cin >> mod;
         rounds = 0;
@@ -267,14 +271,15 @@ void fightsys(Player& player,Enemy& enemy,std::map<string,Sowrddata>& sowrd_char
       }
       break;
     default: std::cout << "Invalid Input\n";break;
+    if (player.health > 0 && enemy.health <= 0){
+      GREENMSG("\n\nYou Win!!\n");
+      player.points += enemy.giv_points;
+    }else{
+      REDMSG("\n\nYou Lose!!\n");
+    }
+
   }
 
-  if (player.health > 0 && enemy.health <= 0){
-    std::cout << "\n\n\033[38;2;0;255;0m====You Win!!\033[0m\n\n\n";
-    player.points += enemy.giv_points;
-  }else{
-    std::cout << "\n\n\033[38;2;255;0;0mYou Lose!!\033[0m\n\n\n";
-  }
   std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');
 }
 
@@ -328,7 +333,7 @@ void diffuclty(Enemy& enemy){
   std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');
 }
 
-void waepon(std::vector<Sowrds>& inv_sowrds,Player& player,std::map<string,Sowrddata>& sowrd_character){
+void waepon(const std::vector<Sowrds>& inv_sowrds,Player& player,const std::map<string,Sowrddata>& sowrd_character){
   string wepon;
   while (player.dmg == 0){
     std::cout << "= 1:hand/2:wood sowrd/3:stone sowrd/4:iron sowrd/5:dimend sowrd\n";
@@ -338,13 +343,13 @@ void waepon(std::vector<Sowrds>& inv_sowrds,Player& player,std::map<string,Sowrd
     if (it != sowrd_character.end()){
       if (std::find(inv_sowrds.begin(),inv_sowrds.end(),it->second.value) != inv_sowrds.end()){
         player.dmg = it->second.dmg;
-        player.dripability = it->second.drubbility;
-
+        player.current_wp = it->first;
         break;
       }else {std::cout << "You Do Not Have This Sowrd!!\n";}
     }else{INVALIDINPUT("Choise A Number In Sowrds List Pls");}
   }
 }
+
 
 void upgradsys(Upgrade& upgrade,int16_t& pointes,Player& player,UpgradeCost& upgrade_cost){
   char upgoption;
@@ -399,7 +404,7 @@ void upgradsys(Upgrade& upgrade,int16_t& pointes,Player& player,UpgradeCost& upg
 
 }
 
-void craftsys(Smilted_Matir& sml_matir,Matirail& matir,std::vector<Tools>& inv_tools,std::vector<Sowrds>& inv_sowrds,int32_t& sum){
+void craftsys(Smilted_Matir& smlt_matir,Matirail& matir,std::vector<Tools>& inv_tools,std::vector<Sowrds>& inv_sowrds,int32_t& sum){
   string rc_message = "you dont have recources!!\n";
   char craft;
   bool out = false;
@@ -442,11 +447,12 @@ void craftsys(Smilted_Matir& sml_matir,Matirail& matir,std::vector<Tools>& inv_t
           }else{std::cout << so::capit("you already have wood pix\n");break;}
 
         }else{std::cout << so::capit(rc_message);break;}
-      case '3'://Iron dim
-        if (matir.stick >= 2 && sml_matir.iron >= 3){
+      case '3'://Iron pix
+        std::cout << smlt_matir.iron << std::endl;
+        if (matir.stick >= 2 && smlt_matir.iron >= 3){
           if (std::find(inv_tools.begin(),inv_tools.end(),iron_pix) == inv_tools.end()){
             matir.stick -= 2;
-            matir.iron -= 3;
+            smlt_matir.iron -= 3;
             inv_tools.push_back(iron_pix);
             calc(inv_tools,sum);
             GREENMSG("\nCrafted.\n\n");
@@ -455,12 +461,12 @@ void craftsys(Smilted_Matir& sml_matir,Matirail& matir,std::vector<Tools>& inv_t
 
         }else{std::cout << so::capit(rc_message);break;}
       case '4':// Dim Pix
-        if (matir.stick >= 2 && sml_matir.dim >= 3){
+        if (matir.stick >= 2 && smlt_matir.dim >= 3){
           if (std::find(inv_tools.begin(),inv_tools.end(),dimends_pix) == inv_tools.end()){
             matir.stick -= 2;
             matir.dim -= 3;
-            inv_tools.push_back(dimends_pix);
             calc(inv_tools,sum);
+            inv_tools.push_back(dimends_pix);
             GREENMSG("\nCrafted.\n");
             break;
           }else{std::cout << so::capit("you already have wood pix\n");break;}
@@ -499,8 +505,8 @@ void craftsys(Smilted_Matir& sml_matir,Matirail& matir,std::vector<Tools>& inv_t
         }else{std::cout << so::capit(rc_message);}
         break;
       case 'h':
-        std::cout << "\n\n[stick:==>1wood][wood/stone/iron/dim pix:==>{2stick/3woods/stones/irons/dims}]\n"
-        "[wood/stone/iron/dim sowrd:==>{1stick/2woods....ect}]\n\n";
+        BLUEMSG("\n\n[stick:==>1wood][wood/stone/iron/dim pix:==>{2stick/3woods/stones/irons/dims}]\n[wood/stone/iron/dim sowrd:==>{1stick/2woods....ect}]\n\n");
+
         break;
       case 'q':
         out = true;
@@ -542,7 +548,7 @@ void max_farm(int32_t& current_matir,const Upgrade upgrade){
   }else {REDMSG(so::capit("\n\nInventory Full!!\n"));}
 }
 
-void fernc(Matirail& matir,Smilted_Matir& sml_matir){
+void fernc(Matirail& matir,Smilted_Matir& smlt_matir){
   using namespace std::literals::chrono_literals;
 
   string choise;
@@ -558,10 +564,10 @@ void fernc(Matirail& matir,Smilted_Matir& sml_matir){
 
     if (choise == "dim"){
       ore_per_sec = 3s;
-      smlt_this(matir,sml_matir.dim,time,ore_per_sec);
+      smlt_this(matir,smlt_matir.dim,time,ore_per_sec);
     }else if (choise == "iron"){
       ore_per_sec = 1s;
-      smlt_this(matir,sml_matir.dim,time,ore_per_sec);
+      smlt_this(matir,smlt_matir.iron,time,ore_per_sec);
     }else if (choise == "q"){
       std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');
       break;
@@ -571,14 +577,15 @@ void fernc(Matirail& matir,Smilted_Matir& sml_matir){
 
 }
 
-void smlt_this(Matirail& matir,int32_t& sml_matir,std::chrono::duration<float>& time,const std::chrono::duration<float> ore_per_sec){
-  int ore = 0;
-  string fuil_type;
-  int fuil = 0;
+void smlt_this(Matirail& matir,int32_t& smlt_matir,std::chrono::duration<float>& time,const std::chrono::duration<float> ore_per_sec){
   using namespace std::literals::chrono_literals;
-  char ready;
+
+  int ore = 0;
+  int fuil = 0;
   int32_t* current_ore = (ore_per_sec == 3s ? &matir.dim:&matir.iron);
   int32_t* current_fuil;
+  string fuil_type;
+  char ready;
 
 
   while (true){
@@ -591,8 +598,8 @@ void smlt_this(Matirail& matir,int32_t& sml_matir,std::chrono::duration<float>& 
       getline(std::cin, fuil_type);
       so::string_lower(fuil_type);
 
-      if (fuil_type == "wood"){
         fuil = ore;
+      if (fuil_type == "wood"){
         current_fuil = &matir.wood;
       }else if (fuil_type == "coal"){
         fuil = std::ceil(ore / 4);
@@ -611,11 +618,12 @@ void smlt_this(Matirail& matir,int32_t& sml_matir,std::chrono::duration<float>& 
           if (ready == 'y'){
             std::cout << "\nWorking...\n";
             std::this_thread::sleep_for(time);
-            sml_matir += ore;
+            smlt_matir += ore;
             *current_ore -= ore;
-            std::cout << "\nDone!!\n";
+            *current_fuil -= fuil;
+            GREENMSG("\nDone!!\n");
             break;
-          }
+          }else{break;}
         }else{INVALIDINPUT("Bro Do Not Miss Around\n");break;}
       }else{YELLOWMSG("\nYou Do Not Have Inogh Fuil\n");break;}
 
@@ -624,10 +632,6 @@ void smlt_this(Matirail& matir,int32_t& sml_matir,std::chrono::duration<float>& 
   std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');
 }
 
-void show_smlt_ore(const Smilted_Matir sml_matir){
-  std::cout << sml_matir.dim << std::endl;
-  std::cout << sml_matir.iron << std::endl;
-}
 
 void tutorial(){
   BLUEMSG(so::capit("\n\n== Tutorial:\n"
