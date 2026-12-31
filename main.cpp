@@ -64,7 +64,6 @@ struct Sowrddata{
 struct Player{
   string current_wp;
   double dmg = 1;
-  float dru = 0;
   double health = 200;
   int16_t points = 0;
   double diffence = 0.8;
@@ -79,7 +78,7 @@ struct Enemy{
 
 
 void calc(const std::vector<Tools>& inv_tools,int& num);
-void upgradsys(Upgrade& upgrade,int16_t& pointes,Player& player,UpgradeCost& upgrade_cost);
+void upgradesys(Upgrade& upgrade,int16_t& pointes,Player& player,UpgradeCost& upgrade_cost);
 void craftsys(Smilted_Matir& smlt_matir,Matirail& matir,std::vector<Tools>& inv_tools,std::vector<Sowrds>& inv_swords,int32_t& sum);
 void fightsys(Player& player,Enemy& enemy,std::map<string,Sowrddata>& sowrd_character,std::vector<Sowrds>& inv_sowrds);
 void diffuclty(Enemy& enemy);
@@ -166,7 +165,7 @@ int main(){
     }else if (mod == "craft"){
       craftsys(smlt_matir,matir,inv_tools,inv_sowrds,sum);
     }else if (mod == "up"){
-      upgradsys(upgrade,player.points,player,upgrade_cost);
+      upgradesys(upgrade,player.points,player,upgrade_cost);
     }else if (mod == "fight"){
       fightsys(player,enemy,sowrd_character,inv_sowrds);
     }else if (mod == "wp"){
@@ -200,7 +199,6 @@ void fightsys(Player& player,Enemy& enemy,std::map<string,Sowrddata>& sowrd_char
   diffuclty(enemy);
 
   int* dru = &sowrd_character[player.current_wp].drubbility;
-  std::cout << *dru << std::endl;
   double en_dmg_at_deffince = enemy.dmg;
   double pl_dmg_at_deffince = player.dmg;
   char choise;
@@ -208,13 +206,16 @@ void fightsys(Player& player,Enemy& enemy,std::map<string,Sowrddata>& sowrd_char
   int player_reduce_mount= std::round((1 - player.diffence)*100);
   string mod;
   bool reducedmg = true;
+  bool left = false;
   int rounds = 0;
+
 
   std::cout << "== [1]Run/[2]Fight: ";
   std::cin >> choise;
 
   switch (choise){
     case '1':YELLOWMSG(so::capit("====== you not ganna lose or win nothing!!\n"));
+      left = true;
       break;
     case '2':
       if (*dru > 0){
@@ -222,7 +223,6 @@ void fightsys(Player& player,Enemy& enemy,std::map<string,Sowrddata>& sowrd_char
       }
       std::cout << "FIGHT!!!\n";
       while (player.health > 0 && enemy.health > 0){
-        player.dru -= 1;
         std::cout << "== 'hit' Or 'deffince' ==>Reduce Enemy Dmg By "<<  enemy_reduce_mount << "% And Yours By " << player_reduce_mount << "%: ";
         std::cin >> mod;
         rounds = 0;
@@ -235,7 +235,6 @@ void fightsys(Player& player,Enemy& enemy,std::map<string,Sowrddata>& sowrd_char
           std::cout << "Most Be Positive!!\n";
         }else if (rounds > 0){
           while (rounds != 0 && enemy.health > 0 && player.health > 0){
-
             if (mod == "hit"){
               if (player.health > 0){
                 enemy.health -= player.dmg;
@@ -265,20 +264,17 @@ void fightsys(Player& player,Enemy& enemy,std::map<string,Sowrddata>& sowrd_char
               rounds--;
             }
           }
-        }else{
-          std::cout << "Value Error!\n";exit(0);
-        }
+        }else{std::cout << "Value Error!\n";exit(0);}
       }
       break;
     default: std::cout << "Invalid Input\n";break;
-    if (player.health > 0 && enemy.health <= 0){
-      GREENMSG("\n\nYou Win!!\n");
-      player.points += enemy.giv_points;
-    }else{
-      REDMSG("\n\nYou Lose!!\n");
     }
 
-  }
+  if (player.health > 0 && enemy.health <= 0){
+    GREENMSG("\n\nYou Win!!\n");
+    player.points += enemy.giv_points;
+  }else if(left){}
+  else{REDMSG("\n\nYou Lose!!\n");}
 
   std::cin.ignore(std::numeric_limits<std::streamsize>::max(),'\n');
 }
@@ -292,8 +288,8 @@ void diffuclty(Enemy& enemy){
     std::cin >> difficulty;
     switch (difficulty){
       case '1':
-        enemy.dmg = 10;
-        enemy.health = 40;
+        enemy.dmg = 25;
+        enemy.health = 200;
         enemy.giv_points = 4;
         enemy.diffence = 0.1;// -90%
         break;
@@ -351,7 +347,7 @@ void waepon(const std::vector<Sowrds>& inv_sowrds,Player& player,const std::map<
 }
 
 
-void upgradsys(Upgrade& upgrade,int16_t& pointes,Player& player,UpgradeCost& upgrade_cost){
+void upgradesys(Upgrade& upgrade,int16_t& pointes,Player& player,UpgradeCost& upgrade_cost){
   char upgoption;
   char whatsowrd;
   bool Uout = false;
@@ -386,6 +382,7 @@ void upgradsys(Upgrade& upgrade,int16_t& pointes,Player& player,UpgradeCost& upg
       case '3':
         BLUEMSG("==[1]Wood Sowrd\n==[2]Stone Sowrd\n==[3]Iron Sowrd\n==[4]Dimends Sowrd\n");
         std::cin >> whatsowrd;
+
       case 'h':
         std::cout << so::capit("pix capacity ==> ") << upgrade_cost.pix_capacity << "\n"
           << so::capit("inv size ==> ")<< upgrade_cost.inv_size << "\n"
@@ -523,6 +520,7 @@ void restor_values(Player& player,Enemy& enemy){
   enemy.dmg = 0;
   enemy.health = 0;
   enemy.diffence = 0;
+
 }
 
 void show_sowred(std::vector<Sowrds>& inv_sowrds){
